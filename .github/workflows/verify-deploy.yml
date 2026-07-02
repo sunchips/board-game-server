@@ -23,7 +23,7 @@ jobs:
               exit 0
             fi
             echo "Attempt $i: expected ${EXPECTED_SHA:0:7}, got ${deployed:0:7}"
-            sleep 30
+            sleep 60
           done
           echo "❌ Deploy verification failed after 5 attempts"
           exit 1
