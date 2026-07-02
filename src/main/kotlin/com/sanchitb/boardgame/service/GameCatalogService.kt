@@ -183,6 +183,7 @@ class GameCatalogService(
             "hues-and-cues" to GameMeta("Hues and Cues"),
             "jaipur" to GameMeta("Jaipur"),
             "king-of-new-york" to GameMeta("King of New York", supportsElimination = true),
+            "next-station-tokyo" to GameMeta("Next Station: Tokyo"),
             "parks" to GameMeta("Parks"),
             "petiquette" to GameMeta("Petiquette"),
             "scythe" to GameMeta("Scythe"),

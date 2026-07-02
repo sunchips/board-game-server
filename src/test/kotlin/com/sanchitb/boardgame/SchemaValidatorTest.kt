@@ -35,7 +35,7 @@ class SchemaValidatorTest {
         val expected = setOf(
             "bunny-kingdom", "calico", "canvas", "catan", "codenames", "coup",
             "everdell", "hanabi", "hibachi", "hues-and-cues", "jaipur",
-            "king-of-new-york", "parks", "petiquette", "scythe",
+            "king-of-new-york", "next-station-tokyo", "parks", "petiquette", "scythe",
             "secret-hitler", "the-king-is-dead", "viticulture", "wavelength",
         )
         assertEquals(expected, slugs)
