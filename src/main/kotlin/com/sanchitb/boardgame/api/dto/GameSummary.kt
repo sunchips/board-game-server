@@ -16,6 +16,12 @@ data class GameSummary(
      */
     val isCooperative: Boolean,
     val variants: List<String>,
+    /**
+     * end_state key to multiplier; a player's total is the sum of value times
+     * multiplier, with a true boolean counting as 1. Null when the game's total
+     * isn't derived (it records a score directly, or has none).
+     */
+    val scoreFormula: Map<String, Int>?,
 )
 
 data class EndStateFieldSpec(
