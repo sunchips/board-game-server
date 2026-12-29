@@ -56,11 +56,12 @@ class RecordService(
         entity.winners = req.winners
         entity.notes = req.notes
         entity.players = req.players.map { p ->
-            // Players without an explicit saved_player_id get find-or-created
-            // in the roster so manual additions grow the user's player list
-            // naturally. The resolved id is stamped onto the stored player
-            // JSON so future record reads can link back to the roster row.
-            val resolvedId = p.savedPlayerId
+            // Players without a saved_player_id that is on this user's roster
+            // (absent, foreign, or since deleted) get find-or-created by name,
+            // so manual additions grow the user's player list naturally. The
+            // resolved id is stamped onto the stored player JSON so future
+            // record reads can link back to the roster row.
+            val resolvedId = p.savedPlayerId?.takeIf { players.isOnRoster(userId, it) }
                 ?: players.findOrCreateByName(userId, p.name, p.email).id
             buildMap {
                 put("name", p.name)

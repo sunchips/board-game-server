@@ -47,6 +47,11 @@ class PlayerService(private val players: PlayerRepository) {
         if (deleted == 0L) throw RecordNotFoundException("player: $id")
     }
 
+    /** True if [id] is an existing roster entry belonging to [userId]. */
+    @Transactional(readOnly = true)
+    fun isOnRoster(userId: UUID, id: UUID): Boolean =
+        players.findByIdAndUserId(id, userId).isPresent
+
     /**
      * Look up a roster entry by case-insensitive name match, creating one if
      * it doesn't already exist. Called from the record-create path so
