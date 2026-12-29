@@ -1,0 +1,11 @@
+[Unit]
+Description=Retry failed Board Game deploys and catch missed webhooks
+
+[Timer]
+# A run with nothing to do is two git fetches. deploy.sh does its own backoff
+# and stops retrying a commit that keeps failing.
+OnCalendar=*:0/5
+RandomizedDelaySec=30
+
+[Install]
+WantedBy=timers.target
