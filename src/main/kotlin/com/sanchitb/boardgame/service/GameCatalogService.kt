@@ -144,6 +144,7 @@ class GameCatalogService(
             supportsElimination = meta.supportsElimination,
             isCooperative = meta.isCooperative,
             variants = game.variantSchemas.keys.sorted(),
+            scoreFormula = gameScoreFormula(game.slug, game.baseSchema, game.variantSchemas),
         )
     }
 
