@@ -7,6 +7,7 @@ import com.sanchitb.boardgame.api.dto.RecordResponse
 import com.sanchitb.boardgame.domain.GameRecordEntity
 import com.sanchitb.boardgame.error.RecordNotFoundException
 import com.sanchitb.boardgame.repo.GameRecordRepository
+import com.sanchitb.boardgame.repo.UserLockRepository
 import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.data.domain.PageRequest
 import org.springframework.stereotype.Service
@@ -19,16 +20,28 @@ data class RecordPage(val records: List<RecordResponse>, val nextCursor: String?
 @Service
 class RecordService(
     private val repo: GameRecordRepository,
+    private val userLocks: UserLockRepository,
     private val schemaValidator: SchemaValidator,
     private val players: PlayerService,
     @Qualifier("legacyObjectMapper")
     private val objectMapper: ObjectMapper,
 ) {
 
+    /**
+     * With an [idempotencyKey] this user already created a record with, returns
+     * that record and ignores [body].
+     */
     @Transactional
-    fun create(userId: UUID, body: String): RecordResponse {
+    fun create(userId: UUID, body: String, idempotencyKey: UUID? = null): RecordResponse {
+        if (idempotencyKey != null) {
+            // A retry can overlap the original request. The lock makes it wait for
+            // that transaction to end, so the lookup then sees its record.
+            userLocks.findWithLockById(userId)
+            repo.findByUserIdAndIdempotencyKey(userId, idempotencyKey).orElse(null)
+                ?.let { return it.toResponse() }
+        }
         val req = parseAndValidate(body)
-        val entity = GameRecordEntity(userId = userId)
+        val entity = GameRecordEntity(userId = userId, idempotencyKey = idempotencyKey)
         applyTo(entity, userId, req)
         return repo.save(entity).toResponse()
     }
