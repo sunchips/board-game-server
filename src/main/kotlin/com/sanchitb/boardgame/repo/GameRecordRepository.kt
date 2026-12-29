@@ -1,24 +1,45 @@
 package com.sanchitb.boardgame.repo
 
 import com.sanchitb.boardgame.domain.GameRecordEntity
-import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
 import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Query
+import java.time.Instant
 import java.util.Optional
 import java.util.UUID
 
 interface GameRecordRepository : JpaRepository<GameRecordEntity, UUID> {
 
+    /**
+     * Keyset page: rows strictly after (beforeCreatedAt, beforeId) in list order.
+     * The `<=` bound looks redundant but lets Postgres seek straight to the
+     * position in the paging index instead of filtering every newer row.
+     */
     @Query(
-        "SELECT r FROM GameRecordEntity r WHERE r.userId = :userId ORDER BY r.createdAt DESC, r.date DESC",
+        "SELECT r FROM GameRecordEntity r WHERE r.userId = :userId " +
+            "AND r.createdAt <= :beforeCreatedAt AND (r.createdAt < :beforeCreatedAt OR r.id < :beforeId) " +
+            "ORDER BY r.createdAt DESC, r.id DESC",
     )
-    fun findAllForUser(userId: UUID, pageable: Pageable): Page<GameRecordEntity>
+    fun findPageForUser(
+        userId: UUID,
+        beforeCreatedAt: Instant,
+        beforeId: UUID,
+        pageable: Pageable,
+    ): List<GameRecordEntity>
 
+    /** Same as [findPageForUser], restricted to one game. */
     @Query(
-        "SELECT r FROM GameRecordEntity r WHERE r.userId = :userId AND r.game = :game ORDER BY r.createdAt DESC, r.date DESC",
+        "SELECT r FROM GameRecordEntity r WHERE r.userId = :userId AND r.game = :game " +
+            "AND r.createdAt <= :beforeCreatedAt AND (r.createdAt < :beforeCreatedAt OR r.id < :beforeId) " +
+            "ORDER BY r.createdAt DESC, r.id DESC",
     )
-    fun findByUserAndGame(userId: UUID, game: String, pageable: Pageable): Page<GameRecordEntity>
+    fun findPageForUserAndGame(
+        userId: UUID,
+        game: String,
+        beforeCreatedAt: Instant,
+        beforeId: UUID,
+        pageable: Pageable,
+    ): List<GameRecordEntity>
 
     fun findByIdAndUserId(id: UUID, userId: UUID): Optional<GameRecordEntity>
 

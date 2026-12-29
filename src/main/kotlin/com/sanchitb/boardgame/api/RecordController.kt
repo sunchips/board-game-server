@@ -36,12 +36,22 @@ class RecordController(
     ): ResponseEntity<RecordResponse> =
         ResponseEntity.status(HttpStatus.CREATED).body(records.create(request.userId(), body))
 
+    /**
+     * The body stays a bare array for app versions that predate paging, so the
+     * cursor for the next page travels in a header. No header means last page.
+     */
     @GetMapping
     fun list(
         request: HttpServletRequest,
         @RequestParam(required = false) game: String?,
         @RequestParam(required = false, defaultValue = "100") limit: Int,
-    ): List<RecordResponse> = records.list(request.userId(), game, limit)
+        @RequestParam(required = false) cursor: String?,
+    ): ResponseEntity<List<RecordResponse>> {
+        val page = records.list(request.userId(), game, limit, cursor)
+        val response = ResponseEntity.ok()
+        page.nextCursor?.let { response.header(NEXT_CURSOR_HEADER, it) }
+        return response.body(page.records)
+    }
 
     @GetMapping("/{id}")
     fun get(
@@ -63,5 +73,9 @@ class RecordController(
     ): ResponseEntity<Void> {
         records.delete(request.userId(), id)
         return ResponseEntity.noContent().build()
+    }
+
+    private companion object {
+        const val NEXT_CURSOR_HEADER = "X-Next-Cursor"
     }
 }
