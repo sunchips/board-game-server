@@ -1,3 +1,8 @@
+auth:
+  jwt:
+    # No dev fallback here: ProdJwtSecretGuard stops startup if this is unusable.
+    secret: ${BOARD_GAME_JWT_SECRET:}
+
 logging:
   level:
     root: info
