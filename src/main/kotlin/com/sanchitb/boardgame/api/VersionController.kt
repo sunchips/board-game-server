@@ -17,6 +17,7 @@ class VersionController(
     @GetMapping("/version")
     fun version(): Map<String, String> = mapOf(
         "commit" to (props.getProperty("git.commit") ?: "unknown"),
+        "record_commit" to (props.getProperty("record.commit") ?: "unknown"),
         "build_time" to (props.getProperty("build.time") ?: "unknown"),
     )
 }

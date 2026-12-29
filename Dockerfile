@@ -5,6 +5,7 @@
 
 FROM gradle:9.0.0-jdk24 AS build
 ARG GIT_COMMIT=unknown
+ARG RECORD_COMMIT=unknown
 WORKDIR /workspace
 
 COPY board-game-server/settings.gradle.kts board-game-server/build.gradle.kts ./
@@ -17,7 +18,7 @@ RUN chmod +x gradlew
 COPY board-game-record ../board-game-record
 
 COPY board-game-server/src src
-RUN gradle --no-daemon clean bootJar -Pgit.commit=$GIT_COMMIT
+RUN gradle --no-daemon clean bootJar -Pgit.commit=$GIT_COMMIT -Precord.commit=$RECORD_COMMIT
 
 FROM eclipse-temurin:24-jre
 WORKDIR /app

@@ -27,6 +27,7 @@ services:
       dockerfile: board-game-server/Dockerfile
       args:
         GIT_COMMIT: ${GIT_COMMIT:-unknown}
+        RECORD_COMMIT: ${RECORD_COMMIT:-unknown}
     container_name: boardgame-server
     depends_on:
       postgres:

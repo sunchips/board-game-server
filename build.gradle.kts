@@ -85,10 +85,12 @@ val generateVersionProperties by tasks.registering {
             providers.exec { commandLine("git", "rev-parse", "HEAD") }
                 .standardOutput.asText.map { it.trim() }
         ).get()
+        // Passed by deploy.sh so a schema-only change can be verified as live.
+        val recordSha = providers.gradleProperty("record.commit").orElse("unknown").get()
         val ts = Instant.now().toString()
         outDir.get().asFile.mkdirs()
         outDir.get().file("version.properties").asFile.writeText(
-            "git.commit=$sha\nbuild.time=$ts\n"
+            "git.commit=$sha\nrecord.commit=$recordSha\nbuild.time=$ts\n"
         )
     }
 }
