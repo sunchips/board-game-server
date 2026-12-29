@@ -13,6 +13,9 @@ import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.util.UUID
 
+/** One page of records; [nextCursor] is null on the last page. */
+data class RecordPage(val records: List<RecordResponse>, val nextCursor: String?)
+
 @Service
 class RecordService(
     private val repo: GameRecordRepository,
@@ -76,14 +79,24 @@ class RecordService(
     }
 
     @Transactional(readOnly = true)
-    fun list(userId: UUID, game: String?, limit: Int): List<RecordResponse> {
-        val pageable = PageRequest.of(0, limit.coerceIn(1, 500))
-        val page = if (game.isNullOrBlank()) {
-            repo.findAllForUser(userId, pageable)
+    fun list(userId: UUID, game: String?, limit: Int, cursor: String? = null): RecordPage {
+        val after = cursor?.let { RecordCursor.decode(it) } ?: RecordCursor.START
+        val pageSize = limit.coerceIn(1, 500)
+        // One extra row tells us whether another page exists.
+        val pageable = PageRequest.of(0, pageSize + 1)
+        val rows = if (game.isNullOrBlank()) {
+            repo.findPageForUser(userId, after.createdAt, after.id, pageable)
         } else {
-            repo.findByUserAndGame(userId, game, pageable)
+            repo.findPageForUserAndGame(userId, game, after.createdAt, after.id, pageable)
         }
-        return page.content.map { it.toResponse() }
+        val page = rows.take(pageSize)
+        val nextCursor = if (rows.size > pageSize) {
+            val last = page.last()
+            RecordCursor(checkNotNull(last.createdAt), last.id).encode()
+        } else {
+            null
+        }
+        return RecordPage(page.map { it.toResponse() }, nextCursor)
     }
 
     @Transactional(readOnly = true)
