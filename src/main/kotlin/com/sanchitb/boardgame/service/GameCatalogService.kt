@@ -102,6 +102,7 @@ class GameCatalogService(
     }
 
     private fun buildSummary(game: LoadedGame): GameSummary {
+        val presentation = GamePresentation.from(game.slug, game.baseSchema)
         val playerProps = playerProperties(game.baseSchema)
         val identityEnum = playerProps
             ?.path("identity")
@@ -127,24 +128,23 @@ class GameCatalogService(
                 type = type,
                 min = spec?.path("minimum")?.takeIf { it.isInt }?.asInt(),
                 max = spec?.path("maximum")?.takeIf { it.isInt }?.asInt(),
+                label = presentation.label(key),
+                group = presentation.group(key),
             )
         }
-        val supportsTeams = playerProps?.has("team") == true ||
-            DISPLAY_NAMES[game.slug]?.supportsTeams == true
-        val supportsElimination = playerProps?.has("eliminated") == true ||
-            DISPLAY_NAMES[game.slug]?.supportsElimination == true
-        val meta = DISPLAY_NAMES[game.slug] ?: GameMeta(game.slug.replaceFirstChar { it.titlecase() })
         return GameSummary(
             slug = game.slug,
-            displayName = meta.displayName,
-            yearPublished = game.yearPublished,
+            displayName = presentation.displayName,
+            yearPublished = game.yearPublished ?: presentation.yearPublished,
             identityOptions = identityEnum,
             endStateFields = fields,
-            supportsTeams = meta.supportsTeams,
-            supportsElimination = meta.supportsElimination,
-            isCooperative = meta.isCooperative,
+            supportsTeams = presentation.supportsTeams,
+            supportsElimination = presentation.supportsElimination,
+            isCooperative = presentation.isCooperative,
             variants = game.variantSchemas.keys.sorted(),
             scoreFormula = gameScoreFormula(game.slug, game.baseSchema, game.variantSchemas),
+            requiredVariantCount = presentation.requiredVariantCount,
+            achievements = presentation.achievements,
         )
     }
 
@@ -161,37 +161,5 @@ class GameCatalogService(
         val tail = name.substring(dot + 1)
         val year = tail.toIntOrNull() ?: return name to null
         return name.substring(0, dot) to year
-    }
-
-    private data class GameMeta(
-        val displayName: String,
-        val supportsTeams: Boolean = false,
-        val supportsElimination: Boolean = false,
-        val isCooperative: Boolean = false,
-    )
-
-    companion object {
-        private val DISPLAY_NAMES: Map<String, GameMeta> = mapOf(
-            "bunny-kingdom" to GameMeta("Bunny Kingdom"),
-            "calico" to GameMeta("Calico"),
-            "canvas" to GameMeta("Canvas"),
-            "catan" to GameMeta("Catan"),
-            "codenames" to GameMeta("Codenames", supportsTeams = true),
-            "coup" to GameMeta("Coup", supportsElimination = true),
-            "everdell" to GameMeta("Everdell"),
-            "hanabi" to GameMeta("Hanabi", isCooperative = true),
-            "hibachi" to GameMeta("Hibachi"),
-            "hues-and-cues" to GameMeta("Hues and Cues"),
-            "jaipur" to GameMeta("Jaipur"),
-            "king-of-new-york" to GameMeta("King of New York", supportsElimination = true),
-            "next-station-tokyo" to GameMeta("Next Station: Tokyo"),
-            "parks" to GameMeta("Parks"),
-            "petiquette" to GameMeta("Petiquette"),
-            "scythe" to GameMeta("Scythe"),
-            "secret-hitler" to GameMeta("Secret Hitler", supportsTeams = true),
-            "the-king-is-dead" to GameMeta("The King Is Dead"),
-            "viticulture" to GameMeta("Viticulture"),
-            "wavelength" to GameMeta("Wavelength", supportsTeams = true),
-        )
     }
 }
