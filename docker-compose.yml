@@ -38,6 +38,9 @@ services:
       DATABASE_PASSWORD: ${POSTGRES_PASSWORD:-boardgame}
       APPLE_BUNDLE_ID: ${APPLE_BUNDLE_ID:-com.sanchitb.boardgamerecorder}
       BOARD_GAME_JWT_SECRET: ${BOARD_GAME_JWT_SECRET:-dev-only-secret-change-me-at-least-32-bytes-please}
+      APPLE_TEAM_ID: ${APPLE_TEAM_ID:-}
+      APPLE_KEY_ID: ${APPLE_KEY_ID:-}
+      APPLE_PRIVATE_KEY: ${APPLE_PRIVATE_KEY:-}
       BOARD_GAME_JWT_TTL_HOURS: ${BOARD_GAME_JWT_TTL_HOURS:-720}
       SERVER_PORT: 8080
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-default}
