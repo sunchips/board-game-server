@@ -3,4 +3,6 @@ Description=Board Game database backup to Google Drive
 
 [Service]
 Type=oneshot
+UMask=0077
+TimeoutStartSec=1h
 ExecStart=%h/apps/board-game/board-game-server/scripts/backup-db.sh
