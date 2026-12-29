@@ -32,12 +32,13 @@ class SchemaValidatorTest {
     @Test
     fun `catalog lists every game folder`() {
         val slugs = catalog.allGames().map { it.slug }.toSet()
-        val expected = setOf(
-            "bunny-kingdom", "calico", "canvas", "catan", "codenames", "coup",
-            "everdell", "hanabi", "hibachi", "hues-and-cues", "jaipur",
-            "king-of-new-york", "next-station-tokyo", "parks", "petiquette", "scythe",
-            "secret-hitler", "the-king-is-dead", "viticulture", "wavelength",
-        )
+        // The folders are the list, so a new game needs no edit here. A year
+        // suffix (coup.2012) is not part of the slug.
+        val games = Path.of("..", "board-game-record", "games")
+        val expected = Files.list(games).use { folders ->
+            folders.filter { Files.isDirectory(it) }.toList()
+        }.map { it.fileName.toString().replace(Regex("""\.\d+$"""), "") }.toSet()
+        assertTrue(expected.isNotEmpty(), "no game folders in $games")
         assertEquals(expected, slugs)
     }
 
