@@ -7,6 +7,6 @@
 
 ## Cross-repo gotchas
 
-- Adding a game means edits in three places: the schema files in `../board-game-record/games/<slug>/`, the `DISPLAY_NAMES` map in `GameCatalogService.kt`, and the `expected` slug set in `SchemaValidatorTest.kt`. Forget the last one and the test fails.
+- Adding a game needs no edits in this repo. The catalog, the names and flags in `GET /api/games` and the slug check in `SchemaValidatorTest` all come from `../board-game-record/games/<slug>/`, including its optional `x-` keys (see that repo's `docs/SCHEMA.md`). Still run `./gradlew test` afterwards: it validates the new `example.json` and catches a schema the server can't load.
 - `example.json` files have to satisfy `schema/core.schema.json` as well as the game's own schema. The most common trap: `winners` is an array of **integer indices** into `players[]`, not names.
 - The Apple ID-token `aud` claim must match `apple.bundle-id` in `application.yml`. The iOS bundle id is `com.sanchitb.boardgamerecorder` — keep these aligned across the rename of either side.
