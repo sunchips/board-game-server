@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
+import org.springframework.web.bind.annotation.RequestHeader
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
@@ -28,13 +29,18 @@ class RecordController(
      * Body accepted as raw JSON text and parsed with our Jackson 2 mapper — the
      * schema validator (networknt) speaks Jackson 2, and we don't want Spring Boot
      * 4's Jackson 3 converter in the critical path for creation.
+     *
+     * Clients that may retry send an `Idempotency-Key` header holding a UUID they
+     * generated for this record. Repeating the key returns the original record,
+     * whatever the repeated body says; to change it, PUT to the returned id.
      */
     @PostMapping(consumes = [MediaType.APPLICATION_JSON_VALUE])
     fun create(
         request: HttpServletRequest,
+        @RequestHeader(name = IDEMPOTENCY_KEY_HEADER, required = false) idempotencyKey: UUID?,
         @RequestBody body: String,
     ): ResponseEntity<RecordResponse> =
-        ResponseEntity.status(HttpStatus.CREATED).body(records.create(request.userId(), body))
+        ResponseEntity.status(HttpStatus.CREATED).body(records.create(request.userId(), body, idempotencyKey))
 
     /**
      * The body stays a bare array for app versions that predate paging, so the
@@ -77,5 +83,6 @@ class RecordController(
 
     private companion object {
         const val NEXT_CURSOR_HEADER = "X-Next-Cursor"
+        const val IDEMPOTENCY_KEY_HEADER = "Idempotency-Key"
     }
 }

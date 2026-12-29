@@ -48,6 +48,10 @@ class GameRecordEntity(
     @Column(name = "players", nullable = false, columnDefinition = "jsonb")
     var players: List<Map<String, Any?>> = emptyList(),
 
+    /** Client-generated id of the create request, if it sent one. Unique per user. */
+    @Column(name = "idempotency_key", updatable = false)
+    var idempotencyKey: UUID? = null,
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     var createdAt: Instant? = null,

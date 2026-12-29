@@ -43,6 +43,8 @@ interface GameRecordRepository : JpaRepository<GameRecordEntity, UUID> {
 
     fun findByIdAndUserId(id: UUID, userId: UUID): Optional<GameRecordEntity>
 
+    fun findByUserIdAndIdempotencyKey(userId: UUID, idempotencyKey: UUID): Optional<GameRecordEntity>
+
     /**
      * Per-user delete that doubles as the ownership check — returns 0 when the
      * row doesn't exist OR belongs to another user. Service layer turns that
