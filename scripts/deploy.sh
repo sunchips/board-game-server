@@ -58,6 +58,8 @@ fi
 
 log "deploying: server ${server_local:0:7} -> ${server_remote:0:7}, record ${record_local:0:7} -> ${record_remote:0:7}"
 
+"$SERVER_DIR/scripts/wait-for-ci.sh" "$SERVER_DIR" "$RECORD_DIR"  # exits non-zero unless Tests passed
+
 git -C "$RECORD_DIR" pull --ff-only --quiet
 git -C "$SERVER_DIR" pull --ff-only --quiet
 

@@ -4,19 +4,27 @@ on:
   push:
     branches: [main]
 
+# A newer push replaces this commit on the server, so stop waiting for it.
+concurrency:
+  group: verify-deploy
+  cancel-in-progress: true
+
 jobs:
   verify:
     runs-on: ubuntu-latest
+    timeout-minutes: 50
     steps:
-      - name: Wait for deploy to complete
-        run: sleep 120
+      # The server waits for the Tests workflow (up to 20 minutes, see
+      # scripts/wait-for-ci.sh) before it starts to build.
+      - name: Wait for tests and deploy
+        run: sleep 240
 
       - name: Check deployed version
         env:
           VERSION_URL: https://boardgame.sanchitb.com/version
           EXPECTED_SHA: ${{ github.sha }}
         run: |
-          for i in 1 2 3 4 5; do
+          for i in $(seq 1 35); do
             deployed=$(curl -sf --max-time 10 "$VERSION_URL" | jq -r .commit || echo "unreachable")
             if [ "$deployed" = "$EXPECTED_SHA" ]; then
               echo "✅ Deployed: ${EXPECTED_SHA:0:7}"
@@ -25,5 +33,5 @@ jobs:
             echo "Attempt $i: expected ${EXPECTED_SHA:0:7}, got ${deployed:0:7}"
             sleep 60
           done
-          echo "❌ Deploy verification failed after 5 attempts"
+          echo "❌ Deploy verification failed after 35 attempts; check the Tests run for this commit first"
           exit 1
