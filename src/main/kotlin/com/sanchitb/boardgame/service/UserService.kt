@@ -44,5 +44,17 @@ class UserService(private val users: UserRepository) {
     fun requireById(id: UUID): UserEntity =
         users.findById(id).orElseThrow { RecordNotFoundException("user: $id") }
 
+    /**
+     * Delete the account and, through `ON DELETE CASCADE`, everything it owns.
+     * Returns the Apple subject so the caller can revoke Apple's tokens once
+     * this transaction has committed, or null if the account was already gone.
+     */
+    @Transactional
+    fun delete(id: UUID): String? {
+        val appleSub = users.findById(id).orElse(null)?.appleSub
+        users.deleteAccount(id)
+        return appleSub
+    }
+
     data class UpsertResult(val user: UserEntity, val isNew: Boolean)
 }

@@ -2,6 +2,7 @@ package com.sanchitb.boardgame.auth
 
 import com.fasterxml.jackson.databind.ObjectMapper
 import com.sanchitb.boardgame.error.ApiError
+import com.sanchitb.boardgame.repo.UserRepository
 import jakarta.servlet.FilterChain
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
@@ -20,6 +21,7 @@ import org.springframework.web.filter.OncePerRequestFilter
 class JwtAuthFilter(
     private val jwtService: JwtService,
     private val objectMapper: ObjectMapper,
+    private val users: UserRepository,
 ) : OncePerRequestFilter() {
 
     override fun shouldNotFilter(request: HttpServletRequest): Boolean {
@@ -42,6 +44,13 @@ class JwtAuthFilter(
             jwtService.parse(token)
         } catch (e: InvalidSessionTokenException) {
             writeUnauthorized(response, e.message ?: "Invalid session token")
+            return
+        }
+        // A session JWT outlives the account it was issued for (up to 30 days), so
+        // check the user is still there. One primary-key lookup per request, and
+        // uncached on purpose: a deleted account must stop working immediately.
+        if (!users.existsById(userId)) {
+            writeUnauthorized(response, "Account no longer exists")
             return
         }
         request.setAttribute(CurrentUser.USER_ID_ATTR, userId)
