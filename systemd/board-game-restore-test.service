@@ -1,0 +1,9 @@
+[Unit]
+Description=Board Game backup restore test (throwaway Postgres container)
+After=board-game-backup.service
+
+[Service]
+Type=oneshot
+UMask=0077
+TimeoutStartSec=1h
+ExecStart=%h/apps/board-game/board-game-server/scripts/restore-test.sh
