@@ -109,6 +109,13 @@ if [[ "$FORCE" != 1 ]] && is_live; then
     exit 0
 fi
 
+# Stop while the old container is still serving, before anything is merged or
+# built. Not counted as a failed attempt, so the next run retries once .env is fixed.
+if ! "$SERVER_DIR/scripts/check-prod-env.sh"; then
+    log "ABORTED: production settings check failed; the running container was not touched"
+    exit 1
+fi
+
 # Refuses (non-zero) unless the Tests workflow passed for each commit that is
 # about to be pulled. Not counted as a failed deploy attempt.
 "$SERVER_DIR/scripts/wait-for-ci.sh" "$SERVER_DIR" "$RECORD_DIR"
