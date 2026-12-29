@@ -7,6 +7,8 @@ services:
     restart: unless-stopped
     environment:
       SPRING_PROFILES_ACTIVE: prod
+      # Replaces the base file's dev fallback, so compose refuses to run without it.
+      BOARD_GAME_JWT_SECRET: ${BOARD_GAME_JWT_SECRET:?must be set in .env for production (at least 32 bytes, not the dev default)}
       JAVA_OPTS: "-XX:+UseZGC -XX:MaxRAMPercentage=75"
     # Reverse-proxied — bind to loopback only so the API isn't reachable
     # from the public internet except through nginx.
