@@ -1,0 +1,9 @@
+[Unit]
+Description=Retry or catch up a Board Game server deploy
+
+[Service]
+Type=oneshot
+ExecStart=%h/apps/board-game/board-game-server/scripts/deploy.sh
+# A hung build must not hold the deploy lock forever.
+TimeoutStartSec=45min
+Nice=10
