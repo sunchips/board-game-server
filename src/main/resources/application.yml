@@ -27,6 +27,12 @@ spring:
 apple:
   # iOS bundle id — must match the `aud` claim in Apple ID tokens.
   bundle-id: ${APPLE_BUNDLE_ID:com.sanchitb.boardgamerecorder}
+  # Optional: revokes Sign in with Apple tokens on account deletion. Off unless
+  # all three are set. The key is the .p8 "Sign in with Apple" key's contents.
+  revocation:
+    team-id: ${APPLE_TEAM_ID:}
+    key-id: ${APPLE_KEY_ID:}
+    private-key: ${APPLE_PRIVATE_KEY:}
 
 auth:
   jwt:
