@@ -1,0 +1,89 @@
+name: Tests
+
+# scripts/wait-for-ci.sh on the server looks this workflow up by file name
+# (tests.yml) and refuses to deploy a main commit whose run did not succeed.
+
+on:
+  pull_request:
+  push:
+    branches: [main, "claude/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Newer pushes cancel older runs of the same branch. Runs on main each get a
+# group of their own, so none is cancelled, not even while queued: the deploy
+# gate needs a result for the commit.
+concurrency:
+  group: tests-${{ github.event_name }}-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Pick the board-game-record branch
+        id: record
+        env:
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+          RECORD_URL: ${{ github.server_url }}/${{ github.repository_owner }}/board-game-record
+        run: |
+          # Exit code 2 means "no such branch"; anything else is a real error.
+          status=0
+          git ls-remote --exit-code "$RECORD_URL" "refs/heads/$BRANCH" || status=$?
+          case "$status" in
+            0) ref="$BRANCH" ;;
+            2) ref=main ;;
+            *) exit "$status" ;;
+          esac
+          echo "Using board-game-record branch: $ref"
+          echo "ref=refs/heads/$ref" >> "$GITHUB_OUTPUT"
+
+      # The build reads ../board-game-record, so the two repos are checked out
+      # side by side inside the workspace.
+      - uses: actions/checkout@v7
+        with:
+          path: board-game-server
+          persist-credentials: false
+
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ github.repository_owner }}/board-game-record
+          ref: ${{ steps.record.outputs.ref }}
+          path: board-game-record
+          persist-credentials: false
+
+      # 25 is the toolchain that compiles and runs the tests. The last version
+      # listed becomes JAVA_HOME and only launches Gradle: 9.0 can't run on 25.
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: |
+            25
+            21
+          cache: gradle
+          cache-dependency-path: |
+            board-game-server/*.gradle.kts
+            board-game-server/gradle/wrapper/gradle-wrapper.properties
+
+      # Docker 29 rejects the old default API version of docker-java, which
+      # Testcontainers uses. Harmless with versions that already negotiate it.
+      - name: Pin the Docker API version for Testcontainers
+        run: echo "api.version=1.44" > "$HOME/.docker-java.properties"
+
+      - name: Run tests
+        working-directory: board-game-server
+        run: ./gradlew test --no-daemon --stacktrace -Porg.gradle.java.installations.fromEnv=JAVA_HOME_25_X64
+
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-reports
+          path: |
+            board-game-server/build/reports/tests
+            board-game-server/build/test-results
+          if-no-files-found: ignore
+          retention-days: 14
